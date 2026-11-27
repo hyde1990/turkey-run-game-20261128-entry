@@ -248,6 +248,12 @@ export function createRenderer(canvas) {
 
   function drawHud(state) {
     context.textBaseline = 'top';
+    // Dark panel behind the top-left HUD block: the FARMER label used to
+    // sit on a drifting cloud (cover shot) and the "RIGHT BEHIND YOU!"
+    // warning ran along the meter bar. The panel keeps every HUD line
+    // readable whatever the backdrop is doing behind it.
+    context.fillStyle = 'rgba(0,0,0,0.38)';
+    context.fillRect(12, 8, 256, 112);
     text(scoreLabel(Math.floor(state.score)), 24, 18, 28, PALETTE.text, 'left', true);
     text(`Stage ${state.stage + 1} — ${['Farmyard', 'Barn', 'Kitchen'][state.stage]}`, FIELD.width / 2, 18, 24, PALETTE.text, 'center', true);
     text(distLabel(Math.floor(state.distance)) + 'm', FIELD.width / 2, 48, 22, PALETTE.muted, 'center');
@@ -268,7 +274,9 @@ export function createRenderer(canvas) {
     context.fillStyle = gap < 90 ? PALETTE.alarm : gap < 180 ? '#ff9a2a' : PALETTE.good;
     context.fillRect(mx, my, meterW * (gap / 420), 16);
     text('FARMER', mx, my + 20, 15, PALETTE.text, 'left', true);
-    if (gap < 90) text('HE IS RIGHT BEHIND YOU!', mx + meterW + 10, my + 2, 18, PALETTE.alarm, 'left', true);
+    // Warning on its own line under the label, inside the HUD panel —
+    // never alongside (or over) the meter bar.
+    if (gap < 90) text('HE IS RIGHT BEHIND YOU!', mx, my + 38, 18, PALETTE.alarm, 'left', true);
     // banner
     if (state.bannerTimer > 0 && state.banner) {
       text(state.banner, FIELD.width / 2, 110, 30, state.banner.includes('SPOTTED') ? PALETTE.alarm : PALETTE.cornGolden, 'center', true);

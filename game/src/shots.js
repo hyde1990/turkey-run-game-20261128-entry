@@ -5,7 +5,7 @@
 // what a short game really looks like and the same seed always gives the
 // same frame.
 import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_ESCAPED, EVENT_OVER, KIND_FENCE, KIND_HAY, KIND_KNIFE, KIND_OVEN } from './world.js';
+import { EVENT_ESCAPED, EVENT_OVER, KIND_CORN, KIND_FENCE, KIND_HAY, KIND_KNIFE, KIND_OVEN } from './world.js';
 import { SCREEN_ESCAPED, SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 
 const START_SECONDS = 4;
@@ -120,9 +120,44 @@ export function stageShot(name, world) {
       const act = autopilot(world.state, true, false);
       if (world.step(STEP, act.dir, act.jump, act.dash, act.hide, false) & EVENT_OVER) break;
     }
+    // Pose the final frame deterministically. The autopilot's last step
+    // cannot be trusted for the shot: the turkey may be mid-blink after
+    // a hit (invulnerable frames are not drawn) or tucked hidden in hay,
+    // which once produced a kitchen frame with the farmer alone and no
+    // turkey visible. So place Tom centre-frame, the farmer right behind
+    // him, and lay out one oven, knife rain and corn by hand — all real
+    // items, painted by the real renderer, nothing composited.
+    const player = world.state.player;
+    player.hidden = false;
+    player.invulnerable = 0;
+    player.x = 640;
+    player.y = FIELD.groundY - player.height;
+    player.vy = 0;
+    player.onGround = true;
+    player.jumps = 0;
+    world.state.stage = 2;
+    world.state.distance = 670;
     world.state.lives = 1;
-    world.state.farmer.gap = 64;
-    world.state.score = Math.max(world.state.score, 1240);
+    world.state.farmer.gap = 80;
+    world.state.farmer.state = 'chase';
+    world.state.score = Math.max(world.state.score, 1260);
+    world.state.banner = '';
+    world.state.bannerTimer = 0;
+    world.state.shake = 0;
+    const place = (kind, x, y, width, height) => {
+      const item = world.state.items.find((i) => !i.active);
+      if (!item) return;
+      item.active = true; item.kind = kind; item.x = x; item.y = y;
+      item.width = width; item.height = height; item.speed = 0; item.scored = true;
+    };
+    for (const item of world.state.items) item.active = false;
+    place(KIND_OVEN, 980, FIELD.groundY - 130, 150, 130);
+    place(KIND_KNIFE, 180, 120, 26, 64);
+    place(KIND_KNIFE, 420, 40, 26, 64);
+    place(KIND_KNIFE, 820, 200, 26, 64);
+    place(KIND_KNIFE, 1150, 90, 26, 64);
+    place(KIND_CORN, 770, FIELD.groundY - 150, 26, 26);
+    place(KIND_CORN, 220, FIELD.groundY - 120, 26, 26);
     return { screen: SCREEN_PLAY, best: Math.floor(world.state.score) };
   }
   if (events & EVENT_ESCAPED) return { screen: SCREEN_ESCAPED, best: Math.floor(world.state.score) };
